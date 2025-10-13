@@ -281,6 +281,8 @@ bool downloadJPG(const char* url, uint8_t** out_buf, size_t* out_size) {
     size_t bytesRead = 0;
     const size_t chunk = 1024;
 
+
+
     while (bytesRead < (size_t)len) {
         if (!http.connected()) break;
         if (stream->available()) {
@@ -395,9 +397,34 @@ void setup() {
             libjpeg_init();
 
             if (downloadJPG(strdup(imageUrl.c_str()), &jpg_buf, &jpg_size)) {
+
+                if (jpg_size < 4) {
+                    if (enableDebug) Serial.println("Invalid data (too short)");
+                    heap_caps_free(jpg_buf);
+                    return;
+                }
+
+                uint32_t jsonLen = (jpg_buf[0] << 24) | (jpg_buf[1] << 16) | (jpg_buf[2] << 8) | jpg_buf[3];
+                if (jpg_size < 4 + jsonLen) {
+                    if (enableDebug) Serial.println("Invalid JSON length, something went horribly wrong");
+                    heap_caps_free(jpg_buf);
+                    return;
+                }
+
+                //parse highlight cooridnates data
+                String jsonStr((char*)(jpg_buf + 4), jsonLen);
+                if (enableDebug) Serial.printf("Metadata: %s\n", jsonStr.c_str());
+
+                //locate actual JPEG
+                uint8_t* jpg_data = jpg_buf + 4 + jsonLen;
+                size_t jpg_len = jpg_size - 4 - jsonLen;
+
+                //todo: some logic to save highlight space, wake
+                //up esp on given intervals and do some highlighting
+
                 epd_poweron(); //LilyGo-EPD43 lib
                 epd_clear(); //LilyGo-EPD43 lib
-                show_jpg_from_buff(jpg_buf, jpg_size, area);
+                show_jpg_from_buff(jpg_data, jpg_len, area);
                 heap_caps_free(jpg_buf); //free PSRAM after rendering
             }
 
