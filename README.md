@@ -1,58 +1,61 @@
-# BMP/JPG display for 4.7" LilyGo E-Paper 
-![LilyGo 4.7" E-Paper display](./images/lilygo.png "LilyGo 4.7inch E-Paper display")
+# Wyświetlacz BMP/JPG dla LilyGo E-Paper 4.7"
+🇵🇱 **Polski** | 🇬🇧 [English version](./README.en.md)
 
-This PlatformIO program displays BMP or JPG info panels fetched from an HTTP/S server on the 4.7" LilyGo T5 e-paper display (960×540), updating every `sleepDuration` minutes (60 by default) with support for urgent task blinking, on-device diagnostics, local & remote battery telemetry, and a QR-code WiFi setup portal.
+![LilyGo 4.7" E-Paper](./images/lilygo.png "LilyGo 4.7\" E-Paper")
 
-## Note
-It supports only the older version of the LilyGo T5 4.7" module featuring the **ESP-WROVER-E** controller ([picture](./images/esp_wrover.png)). At least it was tested only on this one.
+Mały projekt pod PlatformIO, który zamienia 4.7-calowego LilyGo T5 w biurkowy panel informacyjny. Płytka budzi się co godzinę (albo co tyle minut, ile ustawisz), ściąga gotowy obrazek BMP lub JPG z serwera, wrzuca go na ekran i wraca spać. Do tego mruga pilnymi zadaniami z Vikunji, a po wciśnięciu przycisku pokazuje diagnostykę baterii albo odpala własne WiFi z kodem QR do szybkiej konfiguracji.
 
-## Screenshots
-- **Urgent task partial-refresh blink + low-battery warning:**
-![Urgent task blink and low-battery warning](./images/lilygo_blink.png "Urgent task blink and low-battery warning")
+## Ważna uwaga
+Kod jest pod starszą wersję LilyGo T5 4.7" z układem **ESP-WROVER-E** ([zdjęcie](./images/esp_wrover.png)) — przynajmniej na niej był testowany i pod nią ma ustawione piny.
 
-- **Battery telemetry & discharge forecast:**
-![Device diagnostics and battery discharge chart](./images/lilygo_stats.png "Device diagnostics and battery discharge chart")
+## Zrzuty ekranu
+- **Częściowe mruganie pilnym zadaniem + ostrzeżenie o niskiej baterii:**
+![Mrugające zadanie i niska bateria](./images/lilygo_blink.png "Mrugające zadanie i niska bateria")
 
-## Features & Recent Changes
+- **Ekran diagnostyczny i prognoza rozładowania:**
+![Diagnostyka i wykres baterii](./images/lilygo_stats.png "Diagnostyka i wykres baterii")
 
-### Unified Vikunja + Google Calendar Agenda (`extras/info_panel/jpg.php`)
-- **Merged chronological feed:** Combines upcoming Google Calendar `.ics` events with **Vikunja v2** tasks (`done = false`, priority higher than Low, with due date) in `Europe/Warsaw`.
-- **Countdown date pills & wrapping:** Groups items under `ZALEGŁE`, `DD.MM, dziś`, `DD.MM, jutro`, `DD.MM, pojutrze`, or `DD.MM, za N dni`, with 2-line word wrapping and `...` truncation.
-- **Compact monthly calendar & low-battery warning:** Right sidebar shows today's date, a monthly grid (3px black border for today, gray highlight for event/deadline days), task/overdue counts, and a **`NISKA BATERIA: X%`** warning banner when battery SoC drops to `<= 20%`.
-- **Full 960×540 canvas:** Top status bar can be disabled (`enableTopBar = false`) to reclaim the top 30px for the agenda.
+## Co potrafi i co się ostatnio zmieniło
 
-### Urgent Task Partial-Refresh Blinking (`main.cpp`)
-- **Server-driven bounding boxes:** Expects a 4-byte big-endian length prefix + JSON metadata (`{"boxes":[{"x":...,"y":...,"w":...,"h":...}]}`) prepended to the JPEG payload for urgent Vikunja tasks (`(overdue && priority > 2) || (within 24h && priority > 3)`).
-- **Direct decode & 3-frame bipolar partial refresh:** Decodes JPEGs directly into the 4bpp framebuffer via ESP32 ROM `tjpgd`, caches ready-to-DMA 2-bit bipolar row buffers (`/blink.bin`) and the full frame (`/frame.bin`) to SPIFFS in 4KB SRAM chunks, and toggles urgent rows without flashing the whole screen.
-- **Battery-friendly scheduling:** Configurable `blinkIntervalSec` (default `10s`), periodic WiFi-free anti-fade full refresh (`antiFadeEveryNBlinks`), and configurable night quiet hours (`enableQuietHours`, `quietStartHour`–`quietEndHour`).
+### Wspólna lista zadań i wydarzeń (Vikunja + Google Calendar)
+Skrypt `extras/info_panel/jpg.php` składa obrazek 960×540 z dwóch źródeł naraz:
+- **Jedna chronologiczna lista:** łączy wydarzenia z Google Calendar (`.ics`) i zadania z **Vikunji v2** (niewykonane, z terminem i priorytetem wyższym niż niski) w strefie `Europe/Warsaw`.
+- **Odliczanie zamiast nazw dni:** grupy są podpisane po ludzku (`ZALEGŁE`, `DD.MM, dziś`, `DD.MM, jutro`, `DD.MM, pojutrze`, `DD.MM, za N dni`), a dłuższe tytuły zawijają się maksymalnie do 2 linijek.
+- **Mały kalendarz i niska bateria:** po prawej stronie wisi aktualny dzień, kalendarz miesiąca (dzisiaj w grubszej ramce, dni z wydarzeniami na szaro), licznik zadań oraz wyraźny baner **`NISKA BATERIA: X%`**, gdy poziom spadnie poniżej 20%.
+- **Cały ekran dla treści:** górny pasek można wyłączyć (`enableTopBar = false`), co oddaje dodatkowe 30 pikseli u góry na listę.
 
-### Physical Buttons, On-Device Diagnostics & WiFi Config AP (`main.cpp`)
-- **S1 (`GPIO 39`) — Deep-sleep wake & mode toggle:** Uses `ext1` wakeup (`ESP_EXT1_WAKEUP_ALL_LOW`) alongside the sleep timer to switch instantly between **Agenda** (restored from SPIFFS `/frame.bin` with no WiFi) and **On-Device Diagnostics** (zero WiFi).
-- **On-Device Diagnostics UI:** Shows battery voltage/SoC, local discharge prediction (48-sample `RTC_DATA_ATTR` ring buffer with recharge detection and linear regression `mV/h` rate to `3.30 V`), WiFi RSSI/SSID, blink count, and an on-device voltage history chart. Also appears automatically if WiFi connection fails.
-- **S2 (`GPIO 34`) — QR Code WiFi Config AP:** Press **S2** within the 15-second window on the Diagnostics screen to launch a SoftAP (`apSsid` / `apPassword`), render scannable **QR codes** for joining WiFi and opening `http://192.168.4.1`, and configure WiFi/URL/sleep/blink settings persistently in **NVS (`Preferences`)**.
+### Mruganie pilnymi zadaniami (`main.cpp`)
+- **Serwer wskazuje co ma mrugać:** przed właściwym JPEG-iem serwer dokleja 4-bajtową długość i krótki JSON `{"boxes":[...]}` ze współrzędnymi zadań, które są po terminie (priorytet > 2) albo mają deadline w ciągu najbliższych 24 godzin (priorytet > 3).
+- **Bez mrugania całym ekranem:** ESP dekoduje JPEG prosto do framebuffera przez wbudowane `tjpgd`, zapisuje wycięte kafelki w SPIFFS (`/blink.bin` oraz cały ekran w `/frame.bin`) i co `blinkIntervalSec` sekund (domyślnie 10s) odwraca same te wiersze 3-klatkowym odświeżaniem bipolarnym.
+- **Oszczędzanie baterii i kontrastu:** w nocy mruganie automatycznie pauzuje (`enableQuietHours`, domyślnie 23:00–07:00), a co kilkanaście mrugnięć ekran robi szybkie pełne odświeżenie z pamięci SPIFFS (`antiFadeEveryNBlinks`), żeby tło nie blakło.
 
-### Battery Telemetry & DHT11 Logging
-- **Zero-extra-request telemetry:** Appends `?bat=<V>&rssi=<dBm>&blinks=<N>` to the hourly `imageUrl` fetch; `jpg.php` logs readings to `battery_log.json` and computes recharge predictions, while `extras/data_receiver/battery.php` renders an interactive Chart.js battery dashboard.
-- **DHT11 sensor support:** Can optionally read temperature/humidity on PIN 15 and POST to `extras/data_receiver/sensor.php`.
+### Przyciski, diagnostyka offline i konfiguracja przez QR (AP)
+- **S1 (`GPIO 39`) — wybudzanie i przełączanie widoku:** wybudza płytkę z deep sleepa (`ext1`) i przełącza między agendą (odtwarzaną błyskawicznie z SPIFFS, bez WiFi) a **ekranem diagnostyki** (też w pełni offline).
+- **Ekran diagnostyki na urządzeniu:** pokazuje napięcie i procent baterii, wyliczoną lokalnie prognozę kiedy trzeba ją podładować (48 ostatnich pomiarów w `RTC_DATA_ATTR` + regresja liniowa `mV/h` do `3.30 V`), zasięg WiFi, liczbę mrugnięć i wykres napięcia. Ten sam ekran wyskoczy sam, jeśli płytka nie złapie WiFi.
+- **S2 (`GPIO 34`) — konfiguracja WiFi przez QR:** jak wciśniesz **S2** w ciągu 15 sekund na ekranie diagnostyki, ESP postawi własne WiFi (AP) i wyświetli na ekranie dwa **kody QR** — jeden do połączenia z siecią, drugi do otwarcia strony ustawień (`http://192.168.4.1`). Zmienione WiFi, URL obrazka czy czasy zapisują się na stałe w pamięci NVS.
 
-### Reliability & Security Fixes
-- Added `settings.h` to `.gitignore` and untracked it from git so WiFi/API credentials stay local.
-- Fixed `estimateRuntimeHours` BMP/JPG consumption swap and `strdup(...)` leaks.
-- Guarded `epd_init()` (`ensureEpdInit`) and deferred hardware EPD init until after HTTPS downloads to prevent `WiFiClientSecure` SSL OOM (`-32512`).
-- Used chunked 4KB SRAM transfers for SPIFFS reads/writes from PSRAM `framebuffer`.
-- Fixed battery-mode screen dimming by using `epd_poweroff()` on awake screens (`drawDiagnosticScreen` / `runConfigPortal`) and ensuring `epd_poweroff_all()` is followed immediately by `esp_deep_sleep_start()`.
+### Statystyki baterii na serwerze i DHT11
+- **Telemetria przy okazji:** przy każdym godzinnym pobraniu obrazka ESP dorzuca w URL `?bat=...&rssi=...&blinks=...`. Serwer zapisuje to do `battery_log.json`, wykrywa ładowania i udostępnia wykres z prognozą pod `extras/data_receiver/battery.php`.
+- **Czujnik DHT11:** opcjonalnie może też zczytywać temperaturę i wilgotność z pinu 15 i wysyłać je do `extras/data_receiver/sensor.php`.
 
-## Extras folder
-In the `extras` folder:
-- `extras/info_panel/jpg.php` — Unified Polish Google Calendar + Vikunja v2 info panel generator with countdown pills, calendar grid, blink-box metadata, battery logging, and low-battery warning (credential-free template).
-- `extras/info_panel/bitmap.php` — Simple English BMP generator for upcoming Google Calendar events.
-- `extras/data_receiver/battery.php` — Chart.js dashboard and discharge prediction viewer for `battery_log.json`.
-- `extras/data_receiver/sensor.php` — PHP data receiver for DHT11 + battery POSTs (`data.json`) with a Chart.js dashboard.
+### Poprawki pod maską
+- `settings.h` wyleciało ze śledzenia gita i trafiło do `.gitignore`, żeby hasła do WiFi i tokeny nie wyciekały.
+- Naprawione pomylone zużycie prądu BMP/JPG w `estimateRuntimeHours` oraz wycieki pamięci po `strdup`.
+- Zabezpieczony `epd_init()` przed podwójnym wywołaniem (kończy się błąd pamięci SSL `-32512` przy HTTPS).
+- Zapis/odczyt SPIFFS leci w małych paczkach po 4 KB przez SRAM zamiast bezpośrednio z PSRAM (wcześniej potrafiło zapisać 0 bajtów).
+- Poprawione wyłączanie zasilania ekranu (`epd_poweroff()` gdy ESP jeszcze działa i `epd_poweroff_all()` tuż przed deep sleepem) — dzięki temu ekran na baterii nie blaknie po odpięciu USB.
 
-## Installation
-0. Deploy server scripts (based on `extras/`) on your machine.
-1. Download PlatformIO from [here](https://platformio.org/platformio-ide).
-2. Clone this repo or download the `.zip` directly.
-3. Open the project with PlatformIO and let it sync dependencies (`LilyGo-EPD47`, `DHT sensor library`, `QRCode`).
-4. Create/edit `settings.h` (git-ignored) and adjust your WiFi, server URL, and button/blink preferences.
-5. Compile and upload the project onto your device over USB (subsequent config changes can be done via S2 WiFi Config AP).
+## Folder `extras`
+W środku leżą gotowe skrypty PHP na serwer:
+- `extras/info_panel/jpg.php` — generator agendy (Google Calendar + Vikunja v2) z kalendarzem, licznikiem dni, metadanymi do mrugania i alertem niskiej baterii (szablon bez haseł/tokenów).
+- `extras/info_panel/bitmap.php` — prostsza wersja BMP po angielsku dla samego Google Calendar.
+- `extras/data_receiver/battery.php` — wykres napięcia/procentów baterii i prognoza rozładowania z `battery_log.json`.
+- `extras/data_receiver/sensor.php` — odbieranie danych z DHT11 + prosty wykres w Chart.js.
+
+## Jak to odpalić
+0. Wrzuć wybrane skrypty z `extras/` na swój serwer z PHP.
+1. Zainstaluj [PlatformIO](https://platformio.org/platformio-ide).
+2. Sklonuj repo albo pobierz paczkę `.zip`.
+3. Otwórz projekt w PlatformIO i poczekaj aż dociągnie biblioteki (`LilyGo-EPD47`, `DHT sensor library`, `QRCode`).
+4. Stwórz albo edytuj lokalny plik `settings.h` (jest w `.gitignore`) i wpisz swoje WiFi, adres obrazka oraz ustawienia mrugania/przycisków.
+5. Skompiluj i wgraj soft po USB (późniejsze poprawki WiFi/URL ogarniesz już bez kabla przez S2).
