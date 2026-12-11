@@ -145,8 +145,8 @@ float voltageToSoC(float v) {
 
 float estimateRuntimeHours(float soc) {
     float remaining_mAh = soc * batCapacity;
-    if (enableBMP) return remaining_mAh / 0.44;
-    if (enableJPG) return remaining_mAh / 0.81;
+    if (enableBMP) return remaining_mAh / 0.81;
+    if (enableJPG) return remaining_mAh / 0.44;
     /*
     hard to tell actually, without knowing how much current ESP32
     actually uses we can just guess. from my tests downloading and
@@ -154,6 +154,7 @@ float estimateRuntimeHours(float soc) {
     average (wifi, calculations and displaying) so 0.44mAh used for 
     JPG and 0.81mAh for BMP.
     */
+    return 0.0;
 }
 
 void gatherSensorsData() {
@@ -172,7 +173,10 @@ void gatherSensorsData() {
 
 void displayString(int x, int y, String text) {
     char *data = strdup(text.c_str());
-    write_string(&chosenFont, data, &x, &y, framebuffer);
+    if (data) {
+        write_string(&chosenFont, data, &x, &y, framebuffer);
+        free(data);
+    }
 }
 
 void displayTopBar(int wifiSignal) {
@@ -376,7 +380,7 @@ void setup() {
 
         if (enableBMP) {
             size_t bmpSize = 0; //empty variable to be filled by downloadBMP() function
-            bool bmpDownloaded = downloadBMP(strdup(imageUrl.c_str()), bmpBuffer, &bmpSize); //download bmp from http/s server
+            bool bmpDownloaded = downloadBMP(imageUrl.c_str(), bmpBuffer, &bmpSize); //download bmp from http/s server
             if (bmpDownloaded) {
                 if (enableDebug) Serial.println("BMP downloaded, parsing...");
                 appendBMPToFramebuffer(bmpBuffer, bmpSize, framebuffer); //append downloaded bmp to main framebuffer
@@ -396,7 +400,7 @@ void setup() {
 
             libjpeg_init();
 
-            if (downloadJPG(strdup(imageUrl.c_str()), &jpg_buf, &jpg_size)) {
+            if (downloadJPG(imageUrl.c_str(), &jpg_buf, &jpg_size)) {
 
                 if (jpg_size < 4) {
                     if (enableDebug) Serial.println("Invalid data (too short)");
