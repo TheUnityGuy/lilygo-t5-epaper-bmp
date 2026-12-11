@@ -6,6 +6,13 @@ This PlatformIO program displays BMP or JPG info panels fetched from an HTTP/S s
 ## Note
 It supports only the older version of the LilyGo T5 4.7" module featuring the **ESP-WROVER-E** controller ([picture](./images/esp_wrover.png)). At least it was tested only on this one.
 
+## Screenshots
+- **Urgent task partial-refresh blink + low-battery warning:**
+![Urgent task blink and low-battery warning](./images/lilygo_blink.png "Urgent task blink and low-battery warning")
+
+- **Battery telemetry & discharge forecast:**
+![Device diagnostics and battery discharge chart](./images/lilygo_stats.png "Device diagnostics and battery discharge chart")
+
 ## Features & Recent Changes
 
 ### Unified Vikunja + Google Calendar Agenda (`extras/info_panel/jpg.php`)
