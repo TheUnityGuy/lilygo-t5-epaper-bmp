@@ -1,7 +1,7 @@
 # Wyświetlacz BMP/JPG dla LilyGo E-Paper 4.7"
 🇵🇱 **Polski** | 🇬🇧 [English version](./README.en.md)
 
-![LilyGo 4.7" E-Paper](./images/lilygo.png "LilyGo 4.7\" E-Paper")
+![LilyGo 4.7" E-Paper](./images/lilygo.gif "LilyGo 4.7\" E-Paper")
 
 Mały projekt pod PlatformIO, który zamienia 4.7-calowego LilyGo T5 w biurkowy panel informacyjny. Płytka budzi się co godzinę (albo co tyle minut, ile ustawisz), ściąga gotowy obrazek BMP lub JPG z serwera, wrzuca go na ekran i wraca spać. Do tego mruga pilnymi zadaniami z Vikunji, a po wciśnięciu przycisku pokazuje diagnostykę baterii albo odpala własne WiFi z kodem QR do szybkiej konfiguracji.
 

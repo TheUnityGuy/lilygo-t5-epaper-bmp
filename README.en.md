@@ -1,7 +1,7 @@
 # BMP/JPG display for 4.7" LilyGo E-Paper
 🇵🇱 [Wersja polska](./README.md) | 🇬🇧 **English**
 
-![LilyGo 4.7" E-Paper display](./images/lilygo.png "LilyGo 4.7inch E-Paper display")
+![LilyGo 4.7" E-Paper display](./images/lilygo.gif "LilyGo 4.7inch E-Paper display")
 
 This PlatformIO program displays BMP or JPG info panels fetched from an HTTP/S server on the 4.7" LilyGo T5 e-paper display (960×540), updating every `sleepDuration` minutes (60 by default) with support for urgent task blinking, on-device diagnostics, local & remote battery telemetry, and a QR-code WiFi setup portal.
 
